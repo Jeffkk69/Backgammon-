@@ -102,7 +102,7 @@ button:disabled{opacity:.35}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],A=(p,r)=>p?25-r:r,sleep=t=>new Promise(r=>setTimeout(r,t)),rnd=n=>Math.floor(Math.random()*n);
 const PW=62,DIA=54,colX=c=>c<6?24+c*PW:452+(c-6)*PW,own=id=>id<15?0:1;
 const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const opt=Object.assign({snd:1,hap:1,nums:0,flip:0,hand:1,dice:0,diff:1,ml:1},ld('bg-opt',{})),ST=Object.assign({g:0,w:0,gm:0,bg:0,st:0,best:0},ld('bg-stats',{}));
+const opt=Object.assign({snd:1,hap:1,nums:0,flip:0,hand:1,dice:0,diff:1,ml:1,glow:1},ld('bg-opt',{})),ST=Object.assign({g:0,w:0,gm:0,bg:0,st:0,best:0},ld('bg-stats',{}));
 let S,E=[],cur=0,rem=[],dice=[1,1],phase='idle',vsAI=true,sel=null,busy=false,over=false,started=false,aiSeq=[],spins=0,
  undo=[],hint=null,hop=null,tut=null,cube=1,cubeOwn=null,score=[0,0],ML=1,cr=false,crawfordUsed=false,glog=[],lastLog=[],turnMoves=[];
 const isAI=p=>vsAI&&p==1,name=p=>vsAI?(p?'Computer':'You'):(p?'Player 2':'Player 1');
@@ -193,9 +193,10 @@ function render(){const st=snap();
  const sk=sel==null?null:sel=='bar'?'b'+cur:String(sel);
  for(const k in S){const a=S[k];a.forEach((id,i)=>{const e=E[id],[x,y,z]=pos(k,i,a.length),top=i==a.length-1,isSel=top&&k==sk;
   e.style.left=x+'px';e.style.top=y+'px';e.style.setProperty('--z',(z+3+(isSel?18:0)+(id===hop?46:0))+'px');
-  e.classList.toggle('sel',isSel);e.classList.toggle('can',top&&sel==null&&fk.has(k))})}
- $$('.pt').forEach(p=>{const k=+p.dataset.k;p.classList.toggle('dest',to.has(k));p.classList.toggle('hint',!!hint&&hint.to===k&&sel!=null)});
- $('#tray').classList.toggle('dest',to.has('off'));
+  e.classList.toggle('sel',isSel);e.classList.toggle('can',!!opt.glow&&top&&sel==null&&fk.has(k))})}
+ const hv=!!hint&&sel!=null;
+ $$('.pt').forEach(p=>{const k=+p.dataset.k,h=hv&&hint.to===k;p.classList.toggle('dest',h||(!!opt.glow&&to.has(k)));p.classList.toggle('hint',h)});
+ $('#tray').classList.toggle('dest',(hv&&hint.to==='off')||(!!opt.glow&&to.has('off')));
  const pv=!vsAI&&cur?1:0;$$('.nm').forEach(n=>n.textContent=pv?25-n.dataset.i:n.dataset.i);
  const dd=dice[0]==dice[1];
  $$('.dw').forEach((d,i)=>d.classList.toggle('used',dd?!rem.length:!rem.includes(dice[i])));
@@ -278,7 +279,7 @@ async function roll(op){if(phase!='roll'||over||(busy&&!op&&!isAI(cur)))return;b
  if(op===true){setMsg(vsAI?(cur?'Computer starts':'You start'):name(cur)+' starts');await sleep(700);if(phase=='idle')return}
  const st=snap(),L=legal(st,cur,rem);
  if(!L.length){setMsg(name(cur)+" can’t move");setTimeout(endTurn,1300);return render()}
- if(isAI(cur)){aiPlan(st);setMsg('Computer moves…')}else setMsg(tut!=null?LES[tut].t:'Tap a glowing checker, then a gold spot');
+ if(isAI(cur)){aiPlan(st);setMsg('Computer moves…')}else setMsg(tut!=null?LES[tut].t:opt.glow?'Tap a glowing checker, then a gold spot':'Tap a checker, then where to move it');
  afterMove()}
 function aiPlan(st){const{L}=bfs(st,cur,rem);let c=L;
  if(c[0].seq.length==1&&rem.length==2&&rem[0]!=rem[1]){const mx=Math.max(...rem),f=c.filter(n=>n.seq[0].d==mx);if(f.length)c=f}
@@ -382,10 +383,10 @@ function quitGame(){modal(`<h1>Quit game?</h1><p style="text-align:center">The c
 function abandon(){try{localStorage.removeItem('bg-save')}catch(e){}started=false;over=false;tut=null;phase='idle';busy=false;rem=[];sel=null;hint=null;undo=[];hop=null;
  $$('.dw').forEach(d=>d.style.visibility='hidden');init();setMsg('Welcome');render();showMenu()}
 const applyOpts=()=>{board.classList.toggle('nums',!!opt.nums);board.classList.toggle('flip',!!opt.flip)};
-function tog(k){opt[k]^=1;sv('bg-opt',opt);applyOpts();showSettings()}
+function tog(k){opt[k]^=1;sv('bg-opt',opt);applyOpts();render();showSettings()}
 function setOpt(k,v){opt[k]=v;sv('bg-opt',opt);showSettings()}
 function showSettings(){const T=(k,l)=>`<button class="sw${opt[k]?' on':''}" onclick="tog('${k}')">${l}: ${opt[k]?'On':'Off'}</button>`;
- modal(`<h1>Settings</h1><div class="btns">${T('snd','Sound')}${T('hap','Haptics')}${T('nums','Point numbers')}${T('flip','Home on left')}${T('hand','2-player hand-off')}</div>
+ modal(`<h1>Settings</h1><div class="btns">${T('snd','Sound')}${T('hap','Haptics')}${T('nums','Point numbers')}${T('flip','Home on left')}${T('hand','2-player hand-off')}${T('glow','Highlight moves')}</div>
  <h3>Computer level</h3><div class="btns">${['Easy','Medium','Hard'].map((n,i)=>`<button class="sw${opt.diff==i?' on':''}" onclick="setOpt('diff',${i})">${n}</button>`).join('')}</div>
  <h3>Match length (next new game)</h3><div class="btns">${[1,3,5,7].map(n=>`<button class="sw${opt.ml==n?' on':''}" onclick="setOpt('ml',${n})">${n==1?'Single game':n+' points'}</button>`).join('')}</div>
  <p style="text-align:center;opacity:.7">Matches use the doubling cube; gammons count double, backgammons triple.</p><div class="btns"><button onclick="closeHelp()">Done</button></div>`)}
@@ -395,7 +396,7 @@ const closeHelp=()=>started&&!over&&tut==null?hide():showMenu();
 const showHelp=()=>modal(`<h1>How to Play</h1>
 <h3>Goal</h3><p>Bring all 15 of your checkers into your home board (the six points at the bottom-right), then bear them off. The first player to bear off all 15 wins.</p>
 <h3>Direction</h3><p>You are Player 1. Your checkers start by the top-right corner and travel counter-clockwise: left across the top, around the left end, then right along the bottom into your home. Player 2 travels the opposite way and finishes in the top-right. Change the look of the board and pieces any time with the Style button.</p>
-<h3>Your turn</h3><ol><li>Tap <b>Roll dice</b>.</li><li>Each die is its own move. With a 5 and a 3 you can move one checker 5 and another 3, or one checker 8 in total.</li><li><b>Doubles</b> give you four moves of that number.</li><li>Tap a glowing checker, then a gold spot to move it. Tap the checker again to move it when it has only one destination.</li><li>You must play as many dice as you can. If only one die can be played, it must be the larger one.</li></ol>
+<h3>Your turn</h3><ol><li>Tap <b>Roll dice</b>.</li><li>Each die is its own move. With a 5 and a 3 you can move one checker 5 and another 3, or one checker 8 in total.</li><li><b>Doubles</b> give you four moves of that number.</li><li>Tap a checker, then the spot to move it to. With Highlight moves on (Settings), movable checkers glow and legal spots show gold. Tap the checker again to move it when it has only one destination.</li><li>You must play as many dice as you can. If only one die can be played, it must be the larger one.</li></ol>
 <h3>Blocking and hitting</h3><p>You may land on an empty point, a point of your own, or a point holding a single enemy checker. Two or more enemy checkers block the point. Landing on a lone enemy checker (a blot) hits it and sends it to the bar.</p>
 <h3>The bar</h3><p>A checker on the bar must re-enter before you play anything else. It enters in the opponent’s home board (top-right for Player 1): a 1 enters on the right-most point, a 6 on the left-most of those six. A blocked point can’t be entered. If you can’t enter, you lose the turn.</p>
 <h3>Bearing off</h3><p>Once all 15 checkers are in your home board, tap a checker and then the OFF tray to remove it. A die equal to the point’s number removes a checker from that point. A larger die removes your furthest-back checker if no checker sits further back.</p>
