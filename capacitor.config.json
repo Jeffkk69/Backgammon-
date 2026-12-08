@@ -1,20 +1,9 @@
 {
-  "appId": "com.precisionlevel.app",
-  "appName": "Precision Level",
+  "appId": "com.example.backgammon",
+  "appName": "Backgammon",
   "webDir": "www",
-  "android": {
-    "allowMixedContent": false,
-    "webContentsDebuggingEnabled": false
-  },
+  "android": { "backgroundColor": "#14100c" },
   "plugins": {
-    "SplashScreen": {
-      "launchShowDuration": 0,
-      "backgroundColor": "#0a0c0f"
-    },
-    "StatusBar": {
-      "style": "Dark",
-      "backgroundColor": "#0a0c0f",
-      "overlaysWebView": true
-    }
+    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#14100c", "showSpinner": false }
   }
 }
