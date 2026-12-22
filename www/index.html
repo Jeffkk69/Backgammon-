@@ -117,6 +117,22 @@ button:disabled{opacity:.35}
 body:has(#modal.on:not(.lite)) #area{opacity:0;visibility:hidden}
 body:has(#modal.on.lite) #app{height:52%}
 #title{font-size:14px;letter-spacing:1px}
+/* flat board: no 3D layers for the phone's GPU to misdraw */
+#stage{perspective:none}
+#board{transform-style:flat;transform:none!important}
+#board.flip{transform:scaleX(-1)!important}
+#board>.felt,#board>.bar,#board>.pt,#board>#tray,#board>.ck,.marble .ck b{transform:none!important}
+#board>.ck{transform-style:flat}
+#board.flip>#tray,#board.flip>.nm{transform:scaleX(-1)!important}
+#board>.dw{z-index:200}
+#board>.slab,#board>.rim{display:none}
+.mb{position:relative;display:block;width:120px;height:80px;border-radius:5px;overflow:hidden}
+.mb>div{position:absolute}.mb>.mp{border-radius:50%;box-shadow:0 1px 1px #000a}
+.pc>.pp{width:34px;height:34px;border-radius:50%}
+.pc>.stone{border-radius:46% 54% 50% 50%/55% 48% 52% 45%}
+.pc>.disc{box-shadow:inset 0 0 0 4px #0002}
+.pc>.marble{position:relative}
+.pc>.marble::after{content:'';position:absolute;left:7px;top:4px;width:10px;height:7px;border-radius:50%;background:radial-gradient(#fffe,transparent 70%)}
 </style></head><body>
 <div id="app">
  <div id="area"><div id="fit"><div id="stage"><div id="board">
@@ -235,7 +251,7 @@ function render(){const st=snap();
  const sk=sel==null?null:sel=='bar'?'b'+cur:String(sel);
  for(const k in S){const a=S[k];a.forEach((id,i)=>{const e=E[id],[x,y,z]=pos(k,i,a.length),top=i==a.length-1,isSel=top&&k==sk;
   e.style.left=x+'px';e.style.top=y+'px';e.style.setProperty('--z',(z+3+(isSel?18:0)+(id===hop?46:0))+'px');
-  e.classList.toggle('sel',isSel);e.classList.toggle('can',!!opt.glow&&top&&sel==null&&fk.has(k))})}
+  e.style.zIndex=10+i+(isSel?50:0)+(id===hop?100:0);e.classList.toggle('sel',isSel);e.classList.toggle('can',!!opt.glow&&top&&sel==null&&fk.has(k))})}
  const hv=!!hint&&sel!=null;
  $$('.pt').forEach(p=>{const k=+p.dataset.k,h=hv&&hint.to===k;p.classList.toggle('dest',h||(!!opt.glow&&to.has(k)));p.classList.toggle('hint',h)});
  $('#tray').classList.toggle('dest',(hv&&hint.to==='off')||(!!opt.glow&&to.has('off')));
@@ -399,7 +415,7 @@ const SQ=svg(62,270,[0,1,2,3,4].map(i=>{const y=i*54+8;return`<rect x='12' y='${
 CUP=svg(62,270,"<defs><radialGradient id='g' cx='.6' cy='.65'><stop offset='0' stop-color='#000' stop-opacity='.08'/><stop offset='1' stop-color='#000' stop-opacity='.5'/></radialGradient></defs>"+[0,1,2,3,4].map(i=>`<circle cx='31' cy='${i*54+27}' r='23' fill='url(#g)'/><path d='M${14.7} ${i*54+43}A23 23 0 0 0 ${47.3} ${i*54+11}' stroke='#fff' stroke-width='2.5' opacity='.55' fill='none'/>`).join('')),
 arch=c=>svg(52,96,`<g fill='none' stroke='${c}' stroke-width='2.5' opacity='.6'><path d='M4 2Q4 58 26 90Q48 58 48 2M15 2Q15 45 26 66Q37 45 37 2M26 2V66'/><circle cx='26' cy='90' r='4'/></g>`);
 function texBoard(n,pt,cols,bg,ink,seed,paint){let T;const t=()=>T||(T={f:canvas(720,480,seed,(g,r,w,h)=>paint(g,r,w,h,cols)),e:canvas(480,320,seed+9,(g,r,w,h)=>{paint(g,r,w,h,cols);g.fillStyle='rgba(0,0,0,.14)';g.fillRect(0,0,w,h)})});
- return{n,pt,ink,num:ink,pa:cols[2],pb:cols[1],slab:cols[1],ring:'rgba(0,0,0,.35)',tray:'rgba(0,0,0,.28)',sock:pt=='cups'?CUP:pt?SQ:'none',arch:pt?arch(ink):'none',bg:`radial-gradient(ellipse at 50% 40%,${bg[0]},${bg[1]} 80%)`,
+ let M;return{n,pt,ink,get mini(){return M||(M=canvas(180,120,seed,(g,r)=>{g.scale(.25,.25);paint(g,r,720,480,cols)}))},num:ink,pa:cols[2],pb:cols[1],slab:cols[1],ring:'rgba(0,0,0,.35)',tray:'rgba(0,0,0,.28)',sock:pt=='cups'?CUP:pt?SQ:'none',arch:pt?arch(ink):'none',bg:`radial-gradient(ellipse at 50% 40%,${bg[0]},${bg[1]} 80%)`,
   get wood(){return t().e+' center/cover'},get felt(){return t().f+' center/cover'},get bar(){return pt?'transparent':`linear-gradient(90deg,#0008,#0002 50%,#0008),${t().e} center/cover`}}}
 const stoneBoard=(n,pt,c,bg,ink)=>texBoard(n,pt,c,bg,ink,n.length*97+11,(g,r,w,h,cl)=>{rock(g,r,w,h,cl);veins(g,r,w,h,cl[2],26,w/22|0);veins(g,r,w,h,'#fff',9,30)}),
 woodBoard=(n,pt,c,bg,ink)=>texBoard(n,pt,c,bg,ink,n.length*89+5,(g,r,w,h,cl)=>{g.fillStyle=cl[0];g.fillRect(0,0,w,h);for(let i=0;i<260;i++){const y=r()*h,am=2+r()*7,ph=r()*6;g.strokeStyle=r()<.7?cl[1]:cl[2];g.globalAlpha=.15+r()*.4;g.lineWidth=.6+r()*3.5;g.beginPath();for(let x=0;x<=w;x+=16)g.lineTo(x,y+Math.sin(x/90+ph)*am);g.stroke()}g.globalAlpha=1});
@@ -421,7 +437,8 @@ function ballTex(seed,[c1,c2,c3],stone){return canvas(96,96,seed,(g,r,w,h)=>{if(
  else{const q=g.createRadialGradient(34,28,4,48,48,62);q.addColorStop(0,c1);q.addColorStop(.65,c2);q.addColorStop(1,'#000');g.fillStyle=q;g.fillRect(0,0,w,h);g.lineCap='round';g.strokeStyle=c3;
   for(let i=0;i<5;i++){g.globalAlpha=.3+r()*.4;g.lineWidth=2+r()*7;g.beginPath();g.moveTo(r()*30,20+r()*60);g.bezierCurveTo(30+r()*30,r()*96,35+r()*30,r()*96,66+r()*30,20+r()*60);g.stroke()}g.globalAlpha=1}})}
 function mkSet(n,shape,a,b,x){let T;const t=()=>T||(T=[a,b].map((c,i)=>`radial-gradient(circle at 36% 30%,rgba(255,255,255,${shape=='stone'?.5:.25}),transparent 40%,rgba(0,0,0,${shape=='stone'?.28:.4}) 100%),${ballTex(n.length*31+i*7+3,c,shape=='stone')} center/cover`));
- return Object.assign({n,shape,s0:a[1],s1:b[1],get t0(){return t()[0]},get t1(){return t()[1]}},x)}
+ const pv=c=>`radial-gradient(circle at 36% 30%,${c[0]},${c[1]})`;
+ return Object.assign({n,shape,p0:pv(a),p1:pv(b),s0:a[1],s1:b[1],get t0(){return t()[0]},get t1(){return t()[1]}},x)}
 const stones=(n,a,b,x)=>mkSet(n,'stone',a,b,x),marbles=(n,a,b)=>mkSet(n,'marble',a,b);
 const PIECES=[
  {n:'Ivory & Ebony',s0:'#a8997a',t0:D('#fffdf6','#eadfc6','#bfae8c'),s1:'#0b0b0e',t1:D('#707586','#2a2d36','#0e0f13')},
@@ -452,11 +469,27 @@ function applyStyle(){const b=BOARDS[sb],p=PIECES[sp],dc=DICE[opt.dice]||DICE[0]
  const bd=$('#board');bd.classList.toggle('holes',b.pt=='holes');bd.classList.toggle('cups',b.pt=='cups');shapeCk();
  try{localStorage.setItem('bg-style',sb+','+sp)}catch(e){}}
 function pick(g,i){g=='b'?sb=i:g=='p'?sp=i:opt.dice=i;sv('bg-opt',opt);applyStyle();$$('.sw[data-g="'+g+'"]').forEach((e,j)=>e.classList.toggle('on',j==i))}
+/* style previews: a miniature of the real board and pieces */
+const el=(par,css,cls)=>{const d=document.createElement('div');if(cls)d.className=cls;Object.assign(d.style,css);par.appendChild(d);return d},
+ pct=(x,y,w,h)=>({left:x/9.6+'%',top:y/6.4+'%',width:w/9.6+'%',height:h/6.4+'%'});
+function boardThumb(box,b){const m=b.mini,wood=m?`linear-gradient(#0002,#0002),${m} center/cover`:b.wood,felt=m?`${m} center/cover`:b.felt;
+ box.style.background=wood;el(box,{...pct(16,16,928,608),background:felt});
+ el(box,{...pct(396,16,56,608),background:b.pt?'rgba(0,0,0,.2)':m?wood:b.bar});
+ el(box,{...pct(836,24,100,592),background:b.tray});
+ for(let i=0;i<24;i++){const top=i<12,x=colX(i%12),d=el(box,pct(x,top?24:336,62,280));
+  if(b.pt){d.style.background=`${b.sock} center/100% 100% no-repeat`}
+  else{d.style.background=i%2?b.pa:b.pb;d.style.clipPath=top?'polygon(0 0,100% 0,50% 100%)':'polygon(50% 0,100% 100%,0 100%)'}}
+ [[0,0,5,0],[4,0,3,1],[6,0,5,1],[11,0,2,0],[0,1,5,1],[4,1,3,0],[6,1,5,0],[11,1,2,1]].forEach(([c,low,n,who])=>{
+  for(let k=0;k<n;k++)el(box,{...pct(colX(c)+4,low?562-k*54:24+k*54,54,54),background:`var(--t${who})`},'mp')})}
+function pieceThumb(box,p){[p.t0,p.t1].forEach((t,i)=>{const d=el(box,{background:t,boxShadow:`0 3px 0 ${i?p.s1:p.s0},0 5px 5px #0008`},'pp '+(p.shape||'disc'));
+ if(p.slash&&i)d.style.background=`linear-gradient(45deg,transparent 46%,#ebf0f5d9 48% 52%,transparent 54%),${t}`})}
 function showStyle(){
- const bs=BOARDS.map((b,i)=>`<button class="sw${i==sb?' on':''}" data-g="b" onclick="pick('b',${i})"><span class="bd" style='background:${b.wood}'><span style='background:${b.felt}'>${b.pt?[0,1,2,3].map(()=>`<i class="${b.pt=='cups'?'round':''}"></i>`).join(''):`<s style="background:${b.pa}"></s><s style="background:${b.pb}"></s><s style="background:${b.pa}"></s>`}</span></span>${b.n}</button>`).join('');
- const ps=PIECES.map((p,i)=>`<button class="sw${i==sp?' on':''}" data-g="p" onclick="pick('p',${i})"><span class="pc"><i style='background:${p.t0};box-shadow:0 3px 0 ${p.s0}'></i><i style='background:${p.t1};box-shadow:0 3px 0 ${p.s1}'></i></span>${p.n}</button>`).join('');
- const ds=DICE.map((d,i)=>`<button class="sw${i==opt.dice?' on':''}" data-g="d" onclick="pick('d',${i})"><span class="pc"><i style="border-radius:6px;background:linear-gradient(145deg,${d[0]},${d[1]})"></i></span>${d[3]}</button>`).join('');
+ const sw=(g,i,on,n,inner)=>`<button class="sw${on?' on':''}" data-g="${g}" onclick="pick('${g}',${i})">${inner}${n}</button>`;
+ const bs=BOARDS.map((b,i)=>sw('b',i,i==sb,b.n,'<span class="mb"></span>')).join('');
+ const ps=PIECES.map((p,i)=>sw('p',i,i==sp,p.n,'<span class="pc"></span>')).join('');
+ const ds=DICE.map((d,i)=>`<button class="sw${i==opt.dice?' on':''}" data-g="d" onclick="pick('d',${i})"><span class="pc"><i style="border-radius:6px;background:radial-gradient(circle at 28% 28%,${d[2]} 3px,transparent 3.5px),radial-gradient(circle at 72% 28%,${d[2]} 3px,transparent 3.5px),radial-gradient(circle,${d[2]} 3px,transparent 3.5px),radial-gradient(circle at 28% 72%,${d[2]} 3px,transparent 3.5px),radial-gradient(circle at 72% 72%,${d[2]} 3px,transparent 3.5px),linear-gradient(145deg,${d[0]},${d[1]})"></i></span>${d[3]}</button>`).join('');
  modal(`<h3>Board</h3><div class="strip">${bs}</div><h3>Pieces</h3><div class="strip">${ps}</div><h3>Dice</h3><div class="strip">${ds}</div><div class="btns" style="margin-top:6px"><button onclick="closeHelp()">Done</button></div>`);
+ $$('.mb').forEach((e,i)=>boardThumb(e,BOARDS[i]));$$('.pc').slice(0,PIECES.length).forEach((e,i)=>pieceThumb(e,PIECES[i]));
  $('#modal').classList.add('lite')}
 
 /* ---------- menus ---------- */
@@ -473,7 +506,6 @@ function tog(k){opt[k]^=1;sv('bg-opt',opt);applyOpts();render();showSettings()}
 function setOpt(k,v){opt[k]=v;sv('bg-opt',opt);applyOpts();showSettings()}
 function showSettings(){const T=(k,l)=>`<button class="sw${opt[k]?' on':''}" onclick="tog('${k}')">${l}: ${opt[k]?'On':'Off'}</button>`;
  modal(`<h1>Settings</h1><div class="btns">${T('snd','Sound')}${T('hap','Haptics')}${T('nums','Point numbers')}${T('flip','Home on left')}${T('hand','2-player hand-off')}${T('glow','Highlight moves')}</div>
- <h3>3D view</h3><div class="btns">${[[18,'Low'],[32,'Medium'],[46,'Deep']].map(([v,n])=>`<button class="sw${opt.tilt==v?' on':''}" onclick="setOpt('tilt',${v})">${n}</button>`).join('')}</div>
  <h3>Computer level</h3><div class="btns">${['Easy','Medium','Hard'].map((n,i)=>`<button class="sw${opt.diff==i?' on':''}" onclick="setOpt('diff',${i})">${n}</button>`).join('')}</div>
  <h3>Match length (next new game)</h3><div class="btns">${[1,3,5,7].map(n=>`<button class="sw${opt.ml==n?' on':''}" onclick="setOpt('ml',${n})">${n==1?'Single game':n+' points'}</button>`).join('')}</div>
  <p style="text-align:center;opacity:.7">Matches use the doubling cube; gammons count double, backgammons triple.</p><div class="btns"><button onclick="closeHelp()">Done</button></div>`)}
@@ -491,7 +523,7 @@ const showHelp=()=>modal(`<h1>How to Play</h1>
 <h3>Extras</h3><p><b>Undo</b> takes back moves within your turn, and <b>Hint</b> highlights a good move. In matches, the doubling cube lets you raise the stakes before you roll: your opponent must take, or drop and lose the points. Gammons count double and backgammons triple. Choose the computer level, match length, sounds and board layout in Settings, and try the Tutorial from the menu.</p><h3>Tips</h3><p>Make points with two or more checkers to stay safe. Avoid blots within reach of enemy checkers. Chains of neighbouring points block your opponent. Pips (shown on the panel) count the total distance you still have to travel: lower is ahead.</p>
 <div class="btns"><button onclick="closeHelp()">${started&&!over&&tut==null?'Back to game':'Back'}</button></div>`);
 
-function fit(){const a=$('#area'),k=Math.min(a.clientWidth/1060,a.clientHeight/625);$('#fit').style.transform=`scale(${k})`}
+function fit(){const a=$('#area'),k=Math.min(a.clientWidth/1060,a.clientHeight/660);$('#fit').style.transform=`scale(${k})`}
 addEventListener('resize',fit);new ResizeObserver(fit).observe($('#area'));addEventListener('orientationchange',()=>setTimeout(fit,200));
 applyStyle();applyOpts();init();fit();render();setMsg('Welcome');showMenu();
 const CP=window.Capacitor&&window.Capacitor.Plugins||{};
