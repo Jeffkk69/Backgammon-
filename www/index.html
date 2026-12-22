@@ -111,6 +111,12 @@ button:disabled{opacity:.35}
 .bd{background-size:cover!important}.bd>span{background-size:cover!important}
 .bd i{width:9px;height:9px;margin:0 1px 4px;background:rgba(0,0,0,.45);box-shadow:0 1px 0 rgba(255,255,255,.6)}
 .bd i.round{border-radius:50%}
+/* Android: 3D board layers can draw over menus, so take the board out from behind them */
+#app{position:relative;z-index:0;isolation:isolate}
+#modal{z-index:100}
+body:has(#modal.on:not(.lite)) #area{opacity:0;visibility:hidden}
+body:has(#modal.on.lite) #app{height:52%}
+#title{font-size:14px;letter-spacing:1px}
 </style></head><body>
 <div id="app">
  <div id="area"><div id="fit"><div id="stage"><div id="board">
@@ -486,7 +492,7 @@ const showHelp=()=>modal(`<h1>How to Play</h1>
 <div class="btns"><button onclick="closeHelp()">${started&&!over&&tut==null?'Back to game':'Back'}</button></div>`);
 
 function fit(){const a=$('#area'),k=Math.min(a.clientWidth/1060,a.clientHeight/625);$('#fit').style.transform=`scale(${k})`}
-addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));
+addEventListener('resize',fit);new ResizeObserver(fit).observe($('#area'));addEventListener('orientationchange',()=>setTimeout(fit,200));
 applyStyle();applyOpts();init();fit();render();setMsg('Welcome');showMenu();
 const CP=window.Capacitor&&window.Capacitor.Plugins||{};
 try{CP.StatusBar&&CP.StatusBar.hide()}catch(e){}
